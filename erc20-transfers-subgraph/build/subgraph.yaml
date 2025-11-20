@@ -1,0 +1,49 @@
+specVersion: 0.0.5
+schema:
+  file: schema.graphql
+dataSources:
+  - kind: ethereum
+    name: ERC20
+    network: sepolia
+    source:
+      address: "0x650c84b92eAC40814CE3B08ac4E2004076120c63"
+      abi: ERC20
+      startBlock: 9668938
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Token
+        - Transfer
+        - User
+        - Transaction
+      abis:
+        - name: ERC20
+          file: ERC20/ERC20.json
+      eventHandlers:
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleTransfer
+      file: ERC20/ERC20.wasm
+templates:
+  - kind: ethereum/contract
+    name: ERC20Template
+    network: sepolia
+    source:
+      abi: ERC20
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Token
+        - Transfer
+        - User
+        - Transaction
+      abis:
+        - name: ERC20
+          file: ERC20Template/ERC20.json
+      eventHandlers:
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleTransfer
+      file: ERC20/ERC20.wasm

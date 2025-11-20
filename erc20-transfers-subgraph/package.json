@@ -1,0 +1,26 @@
+{
+  "name": "erc20-transfers-subgraph",
+  "version": "0.1.0",
+  "description": "Subgraph for tracking ERC20 token transfers",
+  "repository": "https://github.com/yourusername/erc20-transfers-subgraph",
+  "author": "Your Name",
+  "license": "MIT",
+  "scripts": {
+    "codegen": "graph codegen",
+    "build": "graph build",
+    "deploy": "graph deploy --studio erc20-transfers-subgraph",
+    "deploy-hosted": "graph deploy --node https://api.thegraph.com/deploy/ yourusername/erc20-transfers-subgraph",
+    "create-local": "graph create --node http://localhost:8020/ erc20-transfers-subgraph",
+    "remove-local": "graph remove --node http://localhost:8020/ erc20-transfers-subgraph",
+    "deploy-local": "graph deploy --node http://localhost:8020/ --ipfs http://localhost:5001 erc20-transfers-subgraph",
+    "test": "graph test"
+  },
+  "dependencies": {
+    "@graphprotocol/graph-cli": "0.56.0",
+    "@graphprotocol/graph-ts": "0.31.0"
+  },
+  "devDependencies": {
+    "matchstick-as": "0.6.0"
+  },
+  "packageManager": "pnpm@8.15.9+sha512.499434c9d8fdd1a2794ebf4552b3b25c0a633abcee5bb15e7b5de90f32f47b513aca98cd5cfd001c31f0db454bc3804edccd578501e4ca293a6816166bbd9f81"
+}

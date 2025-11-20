@@ -1,0 +1,55 @@
+specVersion: 0.0.5
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum
+    name: ERC20
+    network: sepolia # Sepolia 测试网
+    source:
+      # Sepolia 测试网上的 USDC 代币合约（适合测试）
+      # 这是一个真实可用的测试代币，有很多转账活动 USDC 0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238
+      address: '0x650c84b92eAC40814CE3B08ac4E2004076120c63'
+      abi: ERC20
+      # 从较新的区块开始，加快同步速度
+      startBlock: 9668938
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Token
+        - Transfer
+        - User
+        - Transaction
+      abis:
+        - name: ERC20
+          file: ./abis/ERC20.json
+      eventHandlers:
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleTransfer
+      file: ./src/mapping.ts
+
+# 如果你想监听多个代币，可以添加更多 dataSources
+# templates 可用于动态添加代币合约
+templates:
+  - kind: ethereum/contract
+    name: ERC20Template
+    network: sepolia
+    source:
+      abi: ERC20
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Token
+        - Transfer
+        - User
+        - Transaction
+      abis:
+        - name: ERC20
+          file: ./abis/ERC20.json
+      eventHandlers:
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleTransfer
+      file: ./src/mapping.ts

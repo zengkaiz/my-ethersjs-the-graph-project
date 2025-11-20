@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ethers.js & The Graph Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #0a0a0a;
+      min-height: 100vh;
+      padding: 20px;
+      position: relative;
+    }
+
+    /* 酷黑背景动态效果 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 40% 20%, rgba(76, 175, 80, 0.05) 0%, transparent 50%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* 顶部导航栏 */
+    .navbar {
+      background: rgba(20, 20, 20, 0.95);
+      border: 1px solid rgba(102, 126, 234, 0.2);
+      border-radius: 12px;
+      padding: 15px 25px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .navbar h1 {
+      font-size: 24px;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .wallet-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .network-selector {
+      position: relative;
+    }
+
+    .network-dropdown {
+      padding: 8px 15px;
+      background: rgba(102, 126, 234, 0.15);
+      border: 1px solid rgba(102, 126, 234, 0.3);
+      border-radius: 8px;
+      font-size: 14px;
+      color: #667eea;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: 500;
+    }
+
+    .network-dropdown:hover {
+      background: rgba(102, 126, 234, 0.25);
+      border-color: rgba(102, 126, 234, 0.5);
+    }
+
+    .network-dropdown option {
+      background: #1a1a1a;
+      color: #fff;
+    }
+
+    .network-badge {
+      padding: 8px 15px;
+      background: rgba(102, 126, 234, 0.15);
+      border: 1px solid rgba(102, 126, 234, 0.3);
+      border-radius: 8px;
+      font-size: 14px;
+      color: #667eea;
+      font-weight: 500;
+    }
+
+    .address-display {
+      padding: 8px 15px;
+      background: rgba(76, 175, 80, 0.15);
+      border: 1px solid rgba(76, 175, 80, 0.3);
+      border-radius: 8px;
+      font-size: 14px;
+      color: #4caf50;
+      font-family: monospace;
+      font-weight: 500;
+    }
+
+    .connect-btn {
+      padding: 10px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .connect-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .connect-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* 主内容区域 */
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+
+    .demo-section {
+      background: rgba(20, 20, 20, 0.95);
+      border: 1px solid rgba(102, 126, 234, 0.2);
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-subtitle {
+      font-size: 14px;
+      color: #999;
+      margin-bottom: 20px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-realtime {
+      background: #e3f2fd;
+      color: #1976d2;
+    }
+
+    .badge-history {
+      background: #f3e5f5;
+      color: #7b1fa2;
+    }
+
+    /* 表单样式 */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #ccc;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid rgba(102, 126, 234, 0.3);
+      border-radius: 8px;
+      font-size: 14px;
+      background: rgba(0, 0, 0, 0.3);
+      color: #fff;
+      transition: all 0.3s;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: #667eea;
+      background: rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 15px rgba(102, 126, 234, 0.2);
+    }
+
+    .form-group input::placeholder {
+      color: #666;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-success {
+      background: #4caf50;
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #ff9800;
+      color: white;
+      margin-top: 10px;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+      margin-right: 5px;
+      background: rgba(102, 126, 234, 0.2);
+      border: 1px solid rgba(102, 126, 234, 0.4);
+      color: #667eea;
+    }
+
+    .btn-sm:hover {
+      background: rgba(102, 126, 234, 0.3);
+    }
+
+    /* 表单选择框 */
+    .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(102, 126, 234, 0.3);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .form-select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-select option {
+      background: #1a1a2e;
+      color: #fff;
+    }
+
+    /* 快速选择按钮 */
+    .quick-select {
+      margin-top: 8px;
+      display: flex;
+      gap: 5px;
+    }
+
+    /* 结果显示区域 */
+    .result-box {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(102, 126, 234, 0.2);
+      border-radius: 8px;
+      min-height: 100px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .result-box::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .result-box::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 4px;
+    }
+
+    .result-box::-webkit-scrollbar-thumb {
+      background: rgba(102, 126, 234, 0.5);
+      border-radius: 4px;
+    }
+
+    .result-box::-webkit-scrollbar-thumb:hover {
+      background: rgba(102, 126, 234, 0.7);
+    }
+
+    .result-item {
+      padding: 12px;
+      background: rgba(102, 126, 234, 0.08);
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      border-left: 4px solid #667eea;
+      color: #fff;
+    }
+
+    .result-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .result-label {
+      font-weight: 600;
+      color: #aaa;
+      margin-right: 8px;
+    }
+
+    .result-value {
+      color: #fff;
+      word-break: break-all;
+    }
+
+    .status-pending {
+      color: #ff9800;
+      font-weight: 600;
+    }
+
+    .status-confirmed {
+      color: #4caf50;
+      font-weight: 600;
+    }
+
+    .status-failed {
+      color: #f44336;
+      font-weight: 600;
+    }
+
+    /* 加载动画 */
+    .loading {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* 标签页 */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid rgba(102, 126, 234, 0.2);
+    }
+
+    .tab {
+      padding: 10px 20px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #999;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .tab:hover {
+      color: #ccc;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+      text-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* 表格样式 */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .data-table th {
+      background: rgba(102, 126, 234, 0.15);
+      padding: 10px;
+      text-align: left;
+      font-weight: 600;
+      color: #ccc;
+      border-bottom: 2px solid rgba(102, 126, 234, 0.3);
+    }
+
+    .data-table td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+      color: #ddd;
+    }
+
+    .data-table tr:hover {
+      background: rgba(102, 126, 234, 0.05);
+    }
+
+    .tx-hash {
+      font-family: monospace;
+      color: #667eea;
+      cursor: pointer;
+    }
+
+    .type-send {
+      color: #f44336;
+      font-weight: 600;
+    }
+
+    .type-receive {
+      color: #4caf50;
+      font-weight: 600;
+    }
+
+    /* 信息提示框 */
+    .info-box {
+      margin-bottom: 20px;
+      padding: 12px 15px;
+      background: rgba(255, 152, 0, 0.1);
+      border: 1px solid rgba(255, 152, 0, 0.3);
+      border-left: 4px solid #ff9800;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #ffb74d;
+      line-height: 1.6;
+    }
+
+    .info-box strong {
+      color: #ffa726;
+    }
+
+    .info-box a {
+      color: #667eea;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .info-box a:hover {
+      color: #8b9cf5;
+    }
+
+    .info-box code {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: monospace;
+      color: #ffa726;
+      font-size: 12px;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 1024px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 导航栏 -->
+    <div class="navbar">
+      <h1>Ethers.js & The Graph  </h1>
+      <div class="wallet-info">
+        <div class="network-selector" style="display: none;" id="networkSelector">
+          <select id="networkDropdown" class="network-dropdown">
+            <option value="">选择网络</option>
+            <option value="0x1">Ethereum 主网</option>
+            <option value="0xaa36a7">Sepolia 测试网</option>
+            <option value="0x89">Polygon 主网</option>
+            <option value="0x13881">Mumbai 测试网</option>
+            <option value="0x38">BSC 主网</option>
+            <option value="0x61">BSC 测试网</option>
+            <option value="0xa4b1">Arbitrum One</option>
+            <option value="0xa4ba">Arbitrum Sepolia</option>
+          </select>
+        </div>
+        <div id="networkBadge" class="network-badge" style="display: none;">
+          <span id="networkName">未连接</span>
+        </div>
+        <div id="addressDisplay" class="address-display" style="display: none;">
+          <span id="walletAddress">0x0000...0000</span>
+        </div>
+        <button id="connectBtn" class="connect-btn">连接 MetaMask</button>
+      </div>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="main-content">
+      <!-- Ethers.js 实时操作 -->
+      <div class="demo-section">
+        <div class="section-title">
+          ⚡ Ethers.js 实时操作
+          <span class="badge badge-realtime">REALTIME</span>
+        </div>
+        <p class="section-subtitle">钱包余额查询、交易发送、实时监听</p>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="balance">余额查询</button>
+          <button class="tab" data-tab="transaction">发送交易</button>
+          <button class="tab" data-tab="monitor">实时监听</button>
+        </div>
+
+        <!-- 余额查询 -->
+        <div id="balance-tab" class="tab-content active">
+          <div class="form-group">
+            <label>钱包地址</label>
+            <input type="text" id="balanceAddress" placeholder="输入地址或使用当前连接地址">
+          </div>
+          <button class="btn btn-primary" id="checkBalanceBtn">查询余额</button>
+          <div id="balanceResult" class="result-box"></div>
+        </div>
+
+        <!-- 发送交易 -->
+        <div id="transaction-tab" class="tab-content">
+          <div class="form-group">
+            <label>币种</label>
+            <select id="tokenType" class="form-select">
+              <option value="ETH">ETH (以太坊)</option>
+              <option value="ERC20">ERC20 代币</option>
+            </select>
+          </div>
+          <div class="form-group" id="tokenAddressGroup" style="display: none;">
+            <label>代币合约地址</label>
+            <input type="text" id="tokenAddress" placeholder="0x...">
+            <div class="quick-select">
+              <button class="btn btn-sm" onclick="document.getElementById('tokenAddress').value='0x650c84b92eAC40814CE3B08ac4E2004076120c63'">使用 MTT</button>
+              <button class="btn btn-sm" onclick="document.getElementById('tokenAddress').value='0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'">使用 USDC</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>接收地址</label>
+            <input type="text" id="toAddress" placeholder="0x...">
+          </div>
+          <div class="form-group">
+            <label id="amountLabel">金额</label>
+            <input type="number" id="amount" placeholder="0.001" step="0.001">
+          </div>
+          <button class="btn btn-primary" id="sendTxBtn">发送交易</button>
+          <div id="txResult" class="result-box"></div>
+        </div>
+
+        <!-- 实时监听 -->
+        <div id="monitor-tab" class="tab-content">
+          <button class="btn btn-success" id="startMonitorBtn">开始监听新区块</button>
+          <button class="btn btn-secondary" id="stopMonitorBtn" style="display: none;">停止监听</button>
+          <div id="monitorResult" class="result-box"></div>
+        </div>
+      </div>
+
+      <!-- The Graph 历史数据查询 -->
+      <div class="demo-section">
+        <div class="section-title">
+          📊 The Graph 历史数据
+          <span class="badge badge-history">HISTORY</span>
+        </div>
+        <p class="section-subtitle">ERC20 转账、Uniswap 交易、Aave 借贷历史</p>
+        <div class="tabs">
+          <button class="tab active" data-tab="erc20">ERC20 转账</button>
+          <button class="tab" data-tab="uniswap">Uniswap 交易</button>
+          <button class="tab" data-tab="aave">Aave 借贷</button>
+        </div>
+
+        <!-- ERC20 转账记录 -->
+        <div id="erc20-tab" class="tab-content active">
+          <div class="form-group">
+            <label>钱包地址</label>
+            <input type="text" id="erc20Address" placeholder="输入地址或使用当前连接地址">
+          </div>
+          <button class="btn btn-primary" id="queryERC20Btn">查询 ERC20 转账</button>
+          <div id="erc20Result" class="result-box"></div>
+        </div>
+
+        <!-- Uniswap 交易历史 -->
+        <div id="uniswap-tab" class="tab-content">
+          <button class="btn btn-primary" id="queryUniswapBtn">查询最近交易</button>
+          <div id="uniswapResult" class="result-box"></div>
+        </div>
+
+        <!-- Aave 借贷历史 -->
+        <div id="aave-tab" class="tab-content">
+          <button class="btn btn-primary" id="queryAaveBtn">查询借贷历史</button>
+          <div id="aaveResult" class="result-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 引入 Ethers.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.0/dist/ethers.umd.min.js"></script>
+
+  <!-- 引入服务文件 -->
+  <script src="ethers-service.js"></script>
+  <script src="thegraph-service.js"></script>
+
+  <script>
+    // 初始化服务
+    const ethersService = new EthersService();
+    const graphService = new TheGraphService();
+
+    let isConnected = false;
+    let currentAccount = null;
+
+    // ========== MetaMask 连接 ==========
+    document.getElementById('connectBtn').addEventListener('click', async () => {
+      if (!window.ethereum) {
+        alert('❌ 请先安装 MetaMask 钱包扩展！');
+        return;
+      }
+
+      try {
+        const connectBtn = document.getElementById('connectBtn');
+        connectBtn.disabled = true;
+        connectBtn.textContent = '连接中...';
+
+        const result = await ethersService.connectWallet();
+        currentAccount = result.account;
+        isConnected = true;
+
+        // 获取网络名称
+        const networkName = getNetworkName(result.network.chainId);
+
+        // 更新 UI
+        document.getElementById('networkName').textContent = networkName;
+        document.getElementById('walletAddress').textContent = ethersService.formatAddress(currentAccount);
+        document.getElementById('networkBadge').style.display = 'block';
+        document.getElementById('addressDisplay').style.display = 'block';
+        document.getElementById('networkSelector').style.display = 'block';
+        connectBtn.textContent = '已连接';
+
+        // 自动填充地址
+        document.getElementById('balanceAddress').value = currentAccount;
+        document.getElementById('erc20Address').value = currentAccount;
+
+        alert('✅ MetaMask 连接成功！');
+      } catch (error) {
+        alert('❌ 连接失败: ' + error.message);
+        document.getElementById('connectBtn').disabled = false;
+        document.getElementById('connectBtn').textContent = '连接 MetaMask';
+      }
+    });
+
+    // 网络切换功能
+    document.getElementById('networkDropdown').addEventListener('change', async (e) => {
+      const chainId = e.target.value;
+      if (!chainId) return;
+
+      try {
+        await ethersService.switchNetwork(chainId);
+      } catch (error) {
+        alert('❌ 切换网络失败: ' + error.message);
+        // 重置下拉菜单
+        e.target.value = '';
+      }
+    });
+
+    // 获取网络名称
+    function getNetworkName(chainId) {
+      const networks = {
+        1: 'Ethereum 主网',
+        11155111: 'Sepolia 测试网',
+        137: 'Polygon 主网',
+        80001: 'Mumbai 测试网',
+        56: 'BSC 主网',
+        97: 'BSC 测试网',
+        42161: 'Arbitrum One',
+        421614: 'Arbitrum Sepolia'
+      };
+      return networks[chainId] || `Chain ID: ${chainId}`;
+    }
+
+    // 监听账户切换（仅在已连接后更新UI）
+    if (window.ethereum) {
+      window.ethereum.on('accountsChanged', (accounts) => {
+        if (isConnected && accounts.length > 0) {
+          currentAccount = accounts[0];
+          document.getElementById('walletAddress').textContent = ethersService.formatAddress(currentAccount);
+          document.getElementById('balanceAddress').value = currentAccount;
+          document.getElementById('erc20Address').value = currentAccount;
+        } else if (accounts.length === 0) {
+          // 用户断开了连接
+          isConnected = false;
+          currentAccount = null;
+          document.getElementById('networkBadge').style.display = 'none';
+          document.getElementById('addressDisplay').style.display = 'none';
+          document.getElementById('networkSelector').style.display = 'none';
+          document.getElementById('connectBtn').disabled = false;
+          document.getElementById('connectBtn').textContent = '连接 MetaMask';
+        }
+      });
+
+      window.ethereum.on('chainChanged', async (chainId) => {
+        if (isConnected) {
+          // 刷新 provider（解决网络切换后的错误）
+          await ethersService.refreshProvider();
+
+          // 更新网络显示
+          const networkName = getNetworkName(parseInt(chainId, 16));
+          document.getElementById('networkName').textContent = networkName;
+
+          // 重置下拉菜单
+          document.getElementById('networkDropdown').value = '';
+
+          console.log('✅ 网络已切换到:', networkName);
+        }
+      });
+    }
+
+    // ========== 标签页切换 ==========
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const tabName = tab.dataset.tab;
+        const section = tab.closest('.demo-section');
+
+        // 更新标签按钮状态
+        section.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        // 更新内容显示
+        section.querySelectorAll('.tab-content').forEach(content => {
+          content.classList.remove('active');
+        });
+        section.querySelector(`#${tabName}-tab`).classList.add('active');
+      });
+    });
+
+    // ========== Ethers.js 功能 ==========
+
+    // 查询余额
+    document.getElementById('checkBalanceBtn').addEventListener('click', async () => {
+      const address = document.getElementById('balanceAddress').value || currentAccount;
+      const resultDiv = document.getElementById('balanceResult');
+
+      if (!address) {
+        alert('请先连接钱包或输入地址');
+        return;
+      }
+
+      try {
+        resultDiv.innerHTML = '<div class="loading"></div> 查询中...';
+        const balance = await ethersService.getBalance(address);
+        const gasPrice = await ethersService.getGasPrice();
+
+        resultDiv.innerHTML = `
+          <div class="result-item">
+            <div><span class="result-label">地址:</span><span class="result-value">${address}</span></div>
+            <div><span class="result-label">余额:</span><span class="result-value">${balance.eth} ETH</span></div>
+            <div><span class="result-label">Wei:</span><span class="result-value">${balance.wei}</span></div>
+          </div>
+          <div class="result-item">
+            <div><span class="result-label">当前 Gas Price:</span><span class="result-value">${gasPrice.gasPrice || gasPrice.maxFeePerGas} Gwei</span></div>
+          </div>
+        `;
+      } catch (error) {
+        resultDiv.innerHTML = `<div class="result-item" style="border-left-color: #f44336;">${error.message}</div>`;
+      }
+    });
+
+    // 币种选择切换
+    document.getElementById('tokenType').addEventListener('change', (e) => {
+      const tokenAddressGroup = document.getElementById('tokenAddressGroup');
+      const amountLabel = document.getElementById('amountLabel');
+
+      if (e.target.value === 'ERC20') {
+        tokenAddressGroup.style.display = 'block';
+        amountLabel.textContent = '金额 (代币数量)';
+      } else {
+        tokenAddressGroup.style.display = 'none';
+        amountLabel.textContent = '金额 (ETH)';
+      }
+    });
+
+    // 发送交易
+    document.getElementById('sendTxBtn').addEventListener('click', async () => {
+      const tokenType = document.getElementById('tokenType').value;
+      const to = document.getElementById('toAddress').value;
+      const amount = document.getElementById('amount').value;
+      const resultDiv = document.getElementById('txResult');
+
+      if (!isConnected) {
+        alert('请先连接钱包');
+        return;
+      }
+
+      if (!to || !amount) {
+        alert('请填写完整信息');
+        return;
+      }
+
+      // 如果是 ERC20，需要验证代币地址
+      if (tokenType === 'ERC20') {
+        const tokenAddress = document.getElementById('tokenAddress').value;
+        if (!tokenAddress) {
+          alert('请输入代币合约地址');
+          return;
+        }
+      }
+
+      try {
+        resultDiv.innerHTML = '<div class="loading"></div> 发送交易中...';
+
+        let tx;
+        if (tokenType === 'ETH') {
+          tx = await ethersService.sendTransaction(to, amount);
+        } else {
+          const tokenAddress = document.getElementById('tokenAddress').value;
+          tx = await ethersService.sendERC20(tokenAddress, to, amount);
+        }
+
+        resultDiv.innerHTML = `
+          <div class="result-item">
+            <div><span class="result-label">交易哈希:</span><span class="result-value tx-hash">${tx.hash}</span></div>
+            <div><span class="result-label">状态:</span><span class="status-pending">⏳ Pending</span></div>
+          </div>
+        `;
+
+        // 监听交易确认
+        await ethersService.waitForTransaction(tx.hash, (update) => {
+          let statusHtml = '';
+          if (update.status === 'pending') {
+            statusHtml = `<span class="status-pending">⏳ ${update.message}</span>`;
+          } else if (update.status === 'confirmed') {
+            statusHtml = `<span class="status-confirmed">✅ ${update.message}</span>`;
+          } else {
+            statusHtml = `<span class="status-failed">❌ ${update.message}</span>`;
+          }
+
+          resultDiv.innerHTML = `
+            <div class="result-item">
+              <div><span class="result-label">交易哈希:</span><span class="result-value tx-hash">${tx.hash}</span></div>
+              <div><span class="result-label">状态:</span>${statusHtml}</div>
+              ${update.confirmations ? `<div><span class="result-label">确认数:</span><span class="result-value">${update.confirmations}</span></div>` : ''}
+            </div>
+          `;
+        });
+      } catch (error) {
+        resultDiv.innerHTML = `<div class="result-item" style="border-left-color: #f44336;">${error.message}</div>`;
+      }
+    });
+
+    // 监听新区块
+    let isMonitoring = false;
+    let blockCount = 0;
+
+    document.getElementById('startMonitorBtn').addEventListener('click', async () => {
+      if (!isConnected) {
+        alert('请先连接钱包');
+        return;
+      }
+
+      isMonitoring = true;
+      blockCount = 0;
+      document.getElementById('startMonitorBtn').style.display = 'none';
+      document.getElementById('stopMonitorBtn').style.display = 'block';
+
+      const resultDiv = document.getElementById('monitorResult');
+      resultDiv.innerHTML = '<div class="result-item">🎧 正在监听新区块...</div>';
+
+      await ethersService.watchBlocks((block) => {
+        if (!isMonitoring) return;
+
+        blockCount++;
+        const blockHtml = `
+          <div class="result-item">
+            <div><span class="result-label">区块高度:</span><span class="result-value">${block.number}</span></div>
+            <div><span class="result-label">交易数量:</span><span class="result-value">${block.transactions}</span></div>
+            <div><span class="result-label">时间戳:</span><span class="result-value">${new Date(block.timestamp * 1000).toLocaleString()}</span></div>
+          </div>
+        `;
+
+        if (blockCount === 1) {
+          resultDiv.innerHTML = blockHtml;
+        } else {
+          resultDiv.innerHTML = blockHtml + resultDiv.innerHTML;
+        }
+      });
+    });
+
+    document.getElementById('stopMonitorBtn').addEventListener('click', () => {
+      isMonitoring = false;
+      ethersService.stopWatching();
+      document.getElementById('startMonitorBtn').style.display = 'block';
+      document.getElementById('stopMonitorBtn').style.display = 'none';
+      document.getElementById('monitorResult').innerHTML += '<div class="result-item" style="border-left-color: #ff9800;">⏸ 已停止监听</div>';
+    });
+
+    // ========== The Graph 功能 ==========
+
+    // 查询 ERC20 转账
+    document.getElementById('queryERC20Btn').addEventListener('click', async () => {
+      const address = document.getElementById('erc20Address').value || currentAccount;
+      const resultDiv = document.getElementById('erc20Result');
+      if (!address) {
+        alert('请先连接钱包或输入地址');
+        return;
+      }
+
+      try {
+        resultDiv.innerHTML = '<div class="loading"></div> 查询中...';
+        const transfers = await graphService.getERC20Transfers(address, 10);
+
+        if (transfers.length === 0) {
+          resultDiv.innerHTML = '<div class="result-item">暂无转账记录</div>';
+          return;
+        }
+
+        let tableHtml = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>类型</th>
+                <th>代币</th>
+                <th>数量</th>
+                <th>对方地址</th>
+                <th>时间</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        transfers.forEach(transfer => {
+          const typeClass = transfer.type === 'send' ? 'type-send' : 'type-receive';
+          const typeText = transfer.type === 'send' ? '发送' : '接收';
+          const otherAddress = transfer.type === 'send' ? transfer.to : transfer.from;
+
+          tableHtml += `
+            <tr>
+              <td><span class="${typeClass}">${typeText}</span></td>
+              <td>${transfer.token.symbol}</td>
+              <td>${transfer.value}</td>
+              <td><span class="tx-hash">${graphService.formatAddress(otherAddress)}</span></td>
+              <td>${transfer.timestamp}</td>
+            </tr>
+          `;
+        });
+
+        tableHtml += '</tbody></table>';
+        resultDiv.innerHTML = tableHtml;
+      } catch (error) {
+        resultDiv.innerHTML = `<div class="result-item" style="border-left-color: #f44336;">${error.message}</div>`;
+      }
+    });
+
+    // 查询 Uniswap 交易
+    document.getElementById('queryUniswapBtn').addEventListener('click', async () => {
+      const resultDiv = document.getElementById('uniswapResult');
+
+      try {
+        resultDiv.innerHTML = '<div class="loading"></div> 查询中...';
+        const swaps = await graphService.getUniswapSwaps(null, 10);
+
+        if (swaps.length === 0) {
+          resultDiv.innerHTML = '<div class="result-item">暂无交易记录</div>';
+          return;
+        }
+
+        let tableHtml = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>交易对</th>
+                <th>数量</th>
+                <th>价值 (USD)</th>
+                <th>发送者</th>
+                <th>时间</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        swaps.forEach(swap => {
+          tableHtml += `
+            <tr>
+              <td>${swap.token0}/${swap.token1}</td>
+              <td>${swap.amount0} / ${swap.amount1}</td>
+              <td>$${swap.amountUSD}</td>
+              <td><span class="tx-hash">${graphService.formatAddress(swap.sender)}</span></td>
+              <td>${swap.timestamp}</td>
+            </tr>
+          `;
+        });
+
+        tableHtml += '</tbody></table>';
+        resultDiv.innerHTML = tableHtml;
+      } catch (error) {
+        resultDiv.innerHTML = `<div class="result-item" style="border-left-color: #f44336;">${error.message}</div>`;
+      }
+    });
+
+    // 查询 Aave 借贷
+    document.getElementById('queryAaveBtn').addEventListener('click', async () => {
+      const resultDiv = document.getElementById('aaveResult');
+
+      try {
+        resultDiv.innerHTML = '<div class="loading"></div> 查询中...';
+        const borrows = await graphService.getAaveBorrows(null, 10);
+
+        if (borrows.length === 0) {
+          resultDiv.innerHTML = '<div class="result-item">暂无借贷记录</div>';
+          return;
+        }
+
+        let tableHtml = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>用户地址</th>
+                <th>资产</th>
+                <th>数量</th>
+                <th>时间</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        borrows.forEach(borrow => {
+          tableHtml += `
+            <tr>
+              <td><span class="tx-hash">${graphService.formatAddress(borrow.user)}</span></td>
+              <td>${borrow.asset}</td>
+              <td>${borrow.amount}</td>
+              <td>${borrow.timestamp}</td>
+            </tr>
+          `;
+        });
+
+        tableHtml += '</tbody></table>';
+        resultDiv.innerHTML = tableHtml;
+      } catch (error) {
+        resultDiv.innerHTML = `<div class="result-item" style="border-left-color: #f44336;">${error.message}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

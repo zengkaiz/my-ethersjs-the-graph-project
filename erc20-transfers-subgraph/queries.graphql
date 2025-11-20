@@ -1,0 +1,603 @@
+# 📊 常用 GraphQL 查询示例
+
+# ==========================================
+# 1. 用户查询
+# ==========================================
+
+# 查询特定用户的完整信息
+query GetUserInfo {
+  user(id: "0x742d35cc6634c0532925a3b844bc9e7595f0beb") {
+    id
+    totalSent
+    totalReceived
+    transactionCount
+    transfersFrom(first: 10, orderBy: timestamp, orderDirection: desc) {
+      id
+      value
+      valueDecimal
+      to {
+        id
+      }
+      timestamp
+      token {
+        symbol
+      }
+    }
+    transfersTo(first: 10, orderBy: timestamp, orderDirection: desc) {
+      id
+      value
+      valueDecimal
+      from {
+        id
+      }
+      timestamp
+      token {
+        symbol
+      }
+    }
+  }
+}
+
+# 查询用户的转出记录
+query GetUserSentTransfers {
+  user(id: "0x742d35cc6634c0532925a3b844bc9e7595f0beb") {
+    transfersFrom(first: 20, orderBy: timestamp, orderDirection: desc) {
+      id
+      to {
+        id
+      }
+      value
+      valueDecimal
+      timestamp
+      blockNumber
+      token {
+        symbol
+        name
+      }
+      transaction {
+        id
+        gasPrice
+        gasUsed
+      }
+    }
+  }
+}
+
+# 查询用户的转入记录
+query GetUserReceivedTransfers {
+  user(id: "0x742d35cc6634c0532925a3b844bc9e7595f0beb") {
+    transfersTo(first: 20, orderBy: timestamp, orderDirection: desc) {
+      id
+      from {
+        id
+      }
+      value
+      valueDecimal
+      timestamp
+      blockNumber
+      token {
+        symbol
+        name
+        decimals
+      }
+    }
+  }
+}
+
+# 查询多个用户
+query GetMultipleUsers {
+  users(first: 10, orderBy: transactionCount, orderDirection: desc) {
+    id
+    totalSent
+    totalReceived
+    transactionCount
+  }
+}
+
+# ==========================================
+# 2. 代币查询
+# ==========================================
+
+# 查询特定代币的详细信息
+query GetTokenInfo {
+  token(id: "0xdac17f958d2ee523a2206206994597c13d831ec7") {
+    id
+    name
+    symbol
+    decimals
+    totalSupply
+    transferCount
+    transfers(first: 20, orderBy: timestamp, orderDirection: desc) {
+      id
+      from {
+        id
+      }
+      to {
+        id
+      }
+      value
+      valueDecimal
+      timestamp
+      blockNumber
+    }
+  }
+}
+
+# 查询所有代币列表
+query GetAllTokens {
+  tokens(first: 50, orderBy: transferCount, orderDirection: desc) {
+    id
+    name
+    symbol
+    decimals
+    transferCount
+  }
+}
+
+# 查询特定代币的活跃用户
+query GetTokenTopUsers {
+  token(id: "0xdac17f958d2ee523a2206206994597c13d831ec7") {
+    name
+    symbol
+    transfers(first: 100, orderBy: value, orderDirection: desc) {
+      from {
+        id
+        totalSent
+      }
+      to {
+        id
+        totalReceived
+      }
+      value
+      valueDecimal
+    }
+  }
+}
+
+# ==========================================
+# 3. 转账记录查询
+# ==========================================
+
+# 查询最近的转账记录
+query GetRecentTransfers {
+  transfers(first: 50, orderBy: timestamp, orderDirection: desc) {
+    id
+    from {
+      id
+    }
+    to {
+      id
+    }
+    value
+    valueDecimal
+    timestamp
+    blockNumber
+    token {
+      symbol
+      name
+      decimals
+    }
+    transaction {
+      id
+      gasPrice
+      gasUsed
+    }
+  }
+}
+
+# 查询特定时间范围的转账
+query GetTransfersByTimeRange {
+  transfers(
+    first: 100
+    where: { timestamp_gte: "1700000000", timestamp_lte: "1700100000" }
+    orderBy: timestamp
+    orderDirection: desc
+  ) {
+    id
+    from {
+      id
+    }
+    to {
+      id
+    }
+    value
+    valueDecimal
+    timestamp
+    token {
+      symbol
+    }
+  }
+}
+
+# 查询大额转账（价值过滤）
+query GetLargeTransfers {
+  transfers(
+    first: 100
+    where: {
+      value_gt: "1000000000000000000000" # > 1000 tokens (假设 18 decimals)
+    }
+    orderBy: value
+    orderDirection: desc
+  ) {
+    id
+    from {
+      id
+    }
+    to {
+      id
+    }
+    value
+    valueDecimal
+    timestamp
+    blockNumber
+    token {
+      symbol
+      name
+      decimals
+    }
+  }
+}
+
+# 查询特定区块范围的转账
+query GetTransfersByBlockRange {
+  transfers(
+    first: 100
+    where: { blockNumber_gte: "18000000", blockNumber_lte: "18001000" }
+    orderBy: blockNumber
+    orderDirection: asc
+  ) {
+    id
+    from {
+      id
+    }
+    to {
+      id
+    }
+    value
+    blockNumber
+    token {
+      symbol
+    }
+  }
+}
+
+# 查询两个地址之间的转账
+query GetTransfersBetweenAddresses {
+  transfers(
+    first: 100
+    where: { from: "0xaddress1", to: "0xaddress2" }
+    orderBy: timestamp
+    orderDirection: desc
+  ) {
+    id
+    value
+    valueDecimal
+    timestamp
+    token {
+      symbol
+      name
+    }
+  }
+}
+
+# ==========================================
+# 4. 交易查询
+# ==========================================
+
+# 查询特定交易的详细信息
+query GetTransactionDetails {
+  transaction(id: "0x123...") {
+    id
+    blockNumber
+    timestamp
+    from
+    to
+    gasPrice
+    gasUsed
+    transfers {
+      id
+      token {
+        symbol
+        name
+      }
+      from {
+        id
+      }
+      to {
+        id
+      }
+      value
+      valueDecimal
+    }
+  }
+}
+
+# 查询最近的交易
+query GetRecentTransactions {
+  transactions(first: 50, orderBy: timestamp, orderDirection: desc) {
+    id
+    blockNumber
+    timestamp
+    from
+    to
+    gasPrice
+    gasUsed
+    transfers {
+      id
+      token {
+        symbol
+      }
+      value
+    }
+  }
+}
+
+# ==========================================
+# 5. 统计和聚合查询
+# ==========================================
+
+# 查询平台统计信息
+query GetPlatformStats {
+  tokens(first: 1000) {
+    id
+    transferCount
+  }
+  transfers(first: 1) {
+    id
+  }
+  users(first: 1000) {
+    id
+  }
+}
+
+# 查询最活跃的用户
+query GetMostActiveUsers {
+  users(first: 20, orderBy: transactionCount, orderDirection: desc) {
+    id
+    transactionCount
+    totalSent
+    totalReceived
+  }
+}
+
+# 查询最活跃的代币
+query GetMostActiveTokens {
+  tokens(first: 20, orderBy: transferCount, orderDirection: desc) {
+    id
+    name
+    symbol
+    transferCount
+  }
+}
+
+# ==========================================
+# 6. 分页查询示例
+# ==========================================
+
+# 第一页（前 10 条）
+query GetTransfersPage1 {
+  transfers(first: 10, skip: 0, orderBy: timestamp, orderDirection: desc) {
+    id
+    value
+    timestamp
+    from {
+      id
+    }
+    to {
+      id
+    }
+  }
+}
+
+# 第二页（跳过前 10 条，获取接下来的 10 条）
+query GetTransfersPage2 {
+  transfers(first: 10, skip: 10, orderBy: timestamp, orderDirection: desc) {
+    id
+    value
+    timestamp
+    from {
+      id
+    }
+    to {
+      id
+    }
+  }
+}
+
+# ==========================================
+# 7. 复杂查询示例
+# ==========================================
+
+# 查询用户在特定代币的交易记录
+query GetUserTokenTransfers {
+  transfers(
+    first: 100
+    where: {
+      or: [{ from: "0xuseraddress" }, { to: "0xuseraddress" }]
+      token: "0xtokenaddress"
+    }
+    orderBy: timestamp
+    orderDirection: desc
+  ) {
+    id
+    from {
+      id
+    }
+    to {
+      id
+    }
+    value
+    valueDecimal
+    timestamp
+    blockNumber
+  }
+}
+
+# 查询特定代币的大额持有者
+query GetTokenWhales {
+  users(
+    first: 50
+    where: { transfersTo_: { token: "0xtokenaddress" } }
+    orderBy: totalReceived
+    orderDirection: desc
+  ) {
+    id
+    totalReceived
+    totalSent
+    transactionCount
+  }
+}
+
+# ==========================================
+# 8. 元数据查询
+# ==========================================
+
+# 查询 Subgraph 同步状态
+query GetSubgraphMeta {
+  _meta {
+    block {
+      number
+      hash
+      timestamp
+    }
+    deployment
+    hasIndexingErrors
+  }
+}
+
+# 查询 Subgraph 健康状态
+query GetSubgraphHealth {
+  _meta {
+    hasIndexingErrors
+    block {
+      number
+    }
+  }
+}
+
+# ==========================================
+# 9. 实时监控查询
+# ==========================================
+
+# 监控最新转账（可配合轮询使用）
+query MonitorLatestTransfers {
+  transfers(first: 10, orderBy: timestamp, orderDirection: desc) {
+    id
+    from {
+      id
+    }
+    to {
+      id
+    }
+    value
+    valueDecimal
+    timestamp
+    blockNumber
+    token {
+      symbol
+    }
+  }
+  _meta {
+    block {
+      number
+    }
+  }
+}
+
+# 监控特定地址的新交易
+query MonitorAddressActivity($address: String!) {
+  transfers(
+    first: 20
+    where: { or: [{ from: $address }, { to: $address }] }
+    orderBy: timestamp
+    orderDirection: desc
+  ) {
+    id
+    from {
+      id
+    }
+    to {
+      id
+    }
+    value
+    valueDecimal
+    timestamp
+    token {
+      symbol
+      name
+    }
+  }
+}
+
+# ==========================================
+# 10. 带变量的查询示例
+# ==========================================
+
+# 使用变量的用户查询
+query GetUserWithVariables($userAddress: ID!, $first: Int!, $skip: Int!) {
+  user(id: $userAddress) {
+    id
+    totalSent
+    totalReceived
+    transactionCount
+    transfersFrom(
+      first: $first
+      skip: $skip
+      orderBy: timestamp
+      orderDirection: desc
+    ) {
+      id
+      to {
+        id
+      }
+      value
+      valueDecimal
+      timestamp
+      token {
+        symbol
+      }
+    }
+  }
+}
+
+# 变量示例：
+# {
+#   "userAddress": "0x742d35cc6634c0532925a3b844bc9e7595f0beb",
+#   "first": 10,
+#   "skip": 0
+# }
+
+# 使用变量的时间范围查询
+query GetTransfersByTimeWithVariables(
+  $startTime: BigInt!
+  $endTime: BigInt!
+  $first: Int!
+) {
+  transfers(
+    first: $first
+    where: { timestamp_gte: $startTime, timestamp_lte: $endTime }
+    orderBy: timestamp
+    orderDirection: desc
+  ) {
+    id
+    from {
+      id
+    }
+    to {
+      id
+    }
+    value
+    valueDecimal
+    timestamp
+    token {
+      symbol
+    }
+  }
+}
+
+# 变量示例：
+# {
+#   "startTime": "1700000000",
+#   "endTime": "1700100000",
+#   "first": 100
+# }

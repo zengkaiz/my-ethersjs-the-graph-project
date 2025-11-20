@@ -1,0 +1,45 @@
+# ERC20 Token 实体
+type Token @entity(immutable: false) {
+  id: ID!                          # 代币合约地址
+  symbol: String!                  # 代币符号
+  name: String!                    # 代币名称
+  decimals: Int!                   # 小数位数
+  totalSupply: BigInt!             # 总供应量
+  transferCount: BigInt!           # 转账次数
+  transfers: [Transfer!]! @derivedFrom(field: "token")
+}
+
+# 转账记录实体
+type Transfer @entity(immutable: true) {
+  id: ID!                          # 交易哈希-日志索引
+  token: Token!                    # 代币引用
+  from: User!                      # 发送方
+  to: User!                        # 接收方
+  value: BigInt!                   # 转账数量
+  valueDecimal: BigDecimal!        # 转账数量（转换后）
+  timestamp: BigInt!               # 时间戳
+  blockNumber: BigInt!             # 区块号
+  transaction: Transaction!        # 交易引用
+}
+
+# 用户实体
+type User @entity(immutable: false) {
+  id: ID!                          # 用户地址
+  transfersFrom: [Transfer!]! @derivedFrom(field: "from")
+  transfersTo: [Transfer!]! @derivedFrom(field: "to")
+  totalSent: BigInt!               # 总发送数量
+  totalReceived: BigInt!           # 总接收数量
+  transactionCount: BigInt!        # 交易次数
+}
+
+# 交易实体
+type Transaction @entity(immutable: true) {
+  id: ID!                          # 交易哈希
+  blockNumber: BigInt!             # 区块号
+  timestamp: BigInt!               # 时间戳
+  from: Bytes!                     # 交易发起方
+  to: Bytes                        # 交易接收方
+  gasPrice: BigInt!                # Gas 价格
+  gasUsed: BigInt                  # Gas 使用量
+  transfers: [Transfer!]! @derivedFrom(field: "transaction")
+}
